@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, codex/nv12-windows-check]
 
 permissions:
   contents: read
@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   web:
+    if: github.ref != 'refs/heads/codex/nv12-windows-check'
     name: Web (oxfmt, oxlint, tsc)
     runs-on: ubuntu-latest
     steps:
@@ -31,6 +32,7 @@ jobs:
         run: npm run typecheck
 
   rust:
+    if: github.ref != 'refs/heads/codex/nv12-windows-check'
     name: Rust (rustfmt, clippy)
     runs-on: ubuntu-latest
     steps:
@@ -64,6 +66,7 @@ jobs:
         run: nix-shell --arg withRust true --run 'cargo package --locked'
 
   macos:
+    if: github.ref != 'refs/heads/codex/nv12-windows-check'
     name: macOS (rustfmt, clippy)
     runs-on: macos-latest
     steps:
@@ -141,7 +144,7 @@ jobs:
           Start-Sleep 2
           # voxl and smoke.py both read it: the test signs in as a viewer would.
           $env:VOXL_PASSWORD = 'smoke-test'
-          $voxl = Start-Process target\release\voxl.exe -ArgumentList '--port=6901' -PassThru -NoNewWindow -RedirectStandardError voxl.log
+          $voxl = Start-Process target\release\voxl.exe -ArgumentList '--addr=127.0.0.1','--port=6901' -PassThru -NoNewWindow -RedirectStandardError voxl.log
           Start-Sleep 5
           $env:SMOKE_SHOT = 'smoke.png'
           python bench/smoke.py 127.0.0.1:6901 windows
@@ -153,7 +156,7 @@ jobs:
           Get-Content voxl.log
           if (-not $ok) { exit 1 }
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.ref != 'refs/heads/codex/nv12-windows-check'
         with:
           name: windows-smoke
           path: |
